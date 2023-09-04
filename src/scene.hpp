@@ -38,10 +38,10 @@ class Scene
     /// @param recursion_limit Number of times this ray can bounce, after every bounce it is
     /// decreased by one
     /// @return The color of the ray when it passes through this scene
-    color color_at(const Ray &ray, int recursion_limit);
+    color color_at(const Ray &ray, int recursion_limit) const;
 
     /// @param params Ray parameters
     /// @return The intersection which is closest to the ray's origin
-    Intersection closest_intersect(const RayParams &params);
+    Intersection closest_intersect(const RayParams &params) const;
     ~Scene();
 };
