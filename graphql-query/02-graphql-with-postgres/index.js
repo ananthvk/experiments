@@ -33,10 +33,10 @@ const UserType = new GraphQLObjectType({
         name: { type: new GraphQLNonNull(GraphQLString) },
         posts: {
             type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(PostType))),
-            resolve: (user) => {
+            resolve: async (user) => {
                 resolveCallCounts.posts++;
                 console.log('resolving posts for user', user.id, '(', user.name, ')')
-                return getPostsByUserId(user.id)
+                return await getPostsByUserId(user.id)
             }
         }
     })
@@ -50,18 +50,18 @@ const PostType = new GraphQLObjectType({
         body: { type: new GraphQLNonNull(GraphQLString) },
         author: {
             type: new GraphQLNonNull(UserType),
-            resolve: (post) => {
+            resolve: async (post) => {
                 resolveCallCounts.postAuthor++;
                 console.log('resolving author for post', post.id)
-                return getUserById(post.user_id)
+                return await getUserById(post.user_id)
             }
         },
         comments: {
             type: new GraphQLNonNull(new GraphQLList(new GraphQLNonNull(CommentType))),
-            resolve: (post) => {
+            resolve: async (post) => {
                 resolveCallCounts.postComments++;
                 console.log('resolving comments for post', post.id)
-                return getCommentsByPost(post.id)
+                return await getCommentsByPost(post.id)
             }
         }
     })
@@ -74,10 +74,10 @@ const CommentType = new GraphQLObjectType({
         body: { type: new GraphQLNonNull(GraphQLString) },
         author: {
             type: new GraphQLNonNull(UserType),
-            resolve: (comment) => {
+            resolve: async (comment) => {
                 resolveCallCounts.commentAuthor++;
                 console.log('resolving author for comment', comment.id)
-                return getUserById(comment.user_id)
+                return await getUserById(comment.user_id)
             }
         }
     }
@@ -92,7 +92,7 @@ const schema = new GraphQLSchema({
                 resolve: async () => {
                     resolveCallCounts.users++;
                     console.log('resolving all users')
-                    return getUsers()
+                    return await getUsers()
                 }
             }
         }
@@ -119,7 +119,7 @@ const loggingMiddleware = (req, res, next) => {
             comments: getCommentsByPostCalls - currentGetComments,
             user: getUserByIdCalls - currentGetUser
         };
-        
+
         const resolveCounts = {
             users: resolveCallCounts.users - currentResolveCounts.users,
             posts: resolveCallCounts.posts - currentResolveCounts.posts,
@@ -127,13 +127,13 @@ const loggingMiddleware = (req, res, next) => {
             postComments: resolveCallCounts.postComments - currentResolveCounts.postComments,
             commentAuthor: resolveCallCounts.commentAuthor - currentResolveCounts.commentAuthor
         };
-        
+
         const total = queryCounts.users + queryCounts.posts + queryCounts.comments + queryCounts.user
         const totalResolves = resolveCounts.users + resolveCounts.posts + resolveCounts.postAuthor + resolveCounts.postComments + resolveCounts.commentAuthor
 
         console.log(`[${new Date().toISOString()}] ${req.method} ${req.path} - IP: ${req.ip} - Status: ${res.statusCode} - ${duration}ms`);
         console.log(`SQL Queries - Users: ${queryCounts.users}, Posts: ${queryCounts.posts}, Comments: ${queryCounts.comments}, User: ${queryCounts.user}, Total: ${total}`);
-        console.log(`Resolve calls - Users: ${resolveCounts.users}, Posts: ${resolveCounts.posts}, PostAuthor: ${resolveCounts.postAuthor}, PostComments: ${resolveCounts.postComments}, CommentAuthor: ${resolveCounts.commentAuthor}, Total: ${totalResolves}`); 
+        console.log(`Resolve calls - Users: ${resolveCounts.users}, Posts: ${resolveCounts.posts}, PostAuthor: ${resolveCounts.postAuthor}, PostComments: ${resolveCounts.postComments}, CommentAuthor: ${resolveCounts.commentAuthor}, Total: ${totalResolves}`);
     });
     next();
 };
